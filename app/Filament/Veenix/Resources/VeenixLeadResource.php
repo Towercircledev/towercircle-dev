@@ -158,6 +158,7 @@ class VeenixLeadResource extends Resource
                 TextColumn::make('current_software')->label('Software')->formatStateUsing(fn ($state) => VeenixLead::SOFTWARE[$state] ?? $state)->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')->label('Added')->since()->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
+            ->filtersFormColumns(3)
             ->filters([
                 TernaryFilter::make('show')->label('Show')
                     ->placeholder('Active leads')->trueLabel('Archived & do-not-contact')->falseLabel('Everything')
@@ -169,9 +170,10 @@ class VeenixLeadResource extends Resource
                 SelectFilter::make('stage')->options(VeenixLead::STAGES)->multiple(),
                 SelectFilter::make('priority')->options(VeenixLead::PRIORITIES)->multiple(),
                 SelectFilter::make('clinic_type')->label('Type')->options(VeenixLead::TYPES)->multiple(),
-                SelectFilter::make('state')->options(VeenixLead::STATES),
-                SelectFilter::make('city')->options(fn () => VeenixLead::query()->whereNotNull('city')->distinct()->orderBy('city')->pluck('city', 'city')->all())->searchable(),
-                SelectFilter::make('district')->options(fn () => VeenixLead::query()->whereNotNull('district')->distinct()->orderBy('district')->pluck('district', 'district')->all())->searchable(),
+                SelectFilter::make('state')->options(VeenixLead::STATES)->multiple(),
+                SelectFilter::make('city')->options(fn () => VeenixLead::query()->whereNotNull('city')->distinct()->orderBy('city')->pluck('city', 'city')->all())->searchable()->multiple(),
+                SelectFilter::make('district')->options(fn () => VeenixLead::query()->whereNotNull('district')->distinct()->orderBy('district')->pluck('district', 'district')->all())->searchable()->multiple(),
+                SelectFilter::make('locality')->label('Area')->options(fn () => VeenixLead::query()->whereNotNull('locality')->where('locality', '!=', '')->distinct()->orderBy('locality')->pluck('locality', 'locality')->all())->searchable()->multiple(),
                 SelectFilter::make('owner_id')->label('Owner')->options(fn () => static::ownerOptions()),
                 SelectFilter::make('source')->options(VeenixLead::SOURCES),
                 Filter::make('due')->label('Due today or overdue')->query(fn (Builder $query) => $query->dueBy(today())),
