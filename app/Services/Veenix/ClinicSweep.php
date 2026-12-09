@@ -204,6 +204,7 @@ class ClinicSweep
     protected function identify(array $area, VeenixSweepRun $run, array &$stats): void
     {
         $inCrm = VeenixLead::whereNotNull('google_place_id')->pluck('google_place_id')->flip();
+        $this->recheck($area['key'], $stats);
         $stats['to_check'] = VeenixSweepPlace::where('area', $area['key'])->where('status', 'found')->count();
         $this->progress($run, $stats, 'identify');
         $done = 0;
@@ -278,6 +279,35 @@ class ClinicSweep
         ($this->log)("Added {$stats['imported']} clinics to the CRM ({$stats['skipped']} already there).");
     }
 
+    /**
+     * Re-applies the current clinic rules to places already checked but not yet added (free: uses the saved
+     * details). Lets the rules be tightened after a run without paying for those places again.
+     */
+    public function recheck(string $areaKey, array &$stats = []): array
+    {
+        $changed = ['to_clinic' => 0, 'to_rejected' => 0];
+        VeenixSweepPlace::where('area', $areaKey)->whereIn('status', ['clinic', 'rejected'])->whereNotNull('details')
+            ->chunkById(500, function ($chunk) use (&$changed) {
+                foreach ($chunk as $place) {
+                    $why = static::rejectReason((array) $place->details);
+                    $new = $why ? 'rejected' : 'clinic';
+                    if ($new !== $place->status || $why !== $place->reason) {
+                        if ($new !== $place->status) {
+                            $changed[$new === 'clinic' ? 'to_clinic' : 'to_rejected']++;
+                        }
+                        $place->update(['status' => $new, 'reason' => $why]);
+                    }
+                }
+            });
+        $stats['clinics'] = VeenixSweepPlace::where('area', $areaKey)->where('status', 'clinic')->count();
+        $stats['rejected'] = VeenixSweepPlace::where('area', $areaKey)->where('status', 'rejected')->count();
+        if ($changed['to_clinic'] || $changed['to_rejected']) {
+            ($this->log)("Re-checked saved places with the current rules: {$changed['to_rejected']} now not clinics, {$changed['to_clinic']} now clinics.");
+        }
+
+        return $changed;
+    }
+
     /** Null when the place is a clinic we can sell to, otherwise why not. */
     public static function rejectReason(array $d): ?string
     {
@@ -293,6 +323,10 @@ class ClinicSweep
         }
         if (! array_intersect($types, config('veenix_sweep.clinic_types'))) {
             return 'Not a clinic ('.($primary ?: 'no medical category').')';
+        }
+        $saysClinic = collect(config('veenix_sweep.clinic_name_words'))->contains(fn ($w) => str_contains($name, $w));
+        if (! in_array($primary, config('veenix_sweep.clinic_primary_types'), true) && ! $saysClinic) {
+            return $primary === 'doctor' ? 'Individual doctor listing' : 'Not a clinic ('.($primary ?: 'no category').')';
         }
         foreach (config('veenix_sweep.reject_name_words') as $w) {
             if (str_contains(' '.$name.' ', $w)) {

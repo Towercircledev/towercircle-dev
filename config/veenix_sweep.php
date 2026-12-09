@@ -42,9 +42,17 @@ return [
         'physiotherapist', 'medical_center', 'chiropractor', 'wellness_center',
     ],
 
+    // Main categories accepted as a clinic. A doctor's personal listing (primary type "doctor") only counts when its
+    // name says it is a clinic/hospital/centre (see clinic_name_words), e.g. "Dr Deepthi's ENT Clinic".
+    'clinic_primary_types' => [
+        'dentist', 'dental_clinic', 'medical_clinic', 'hospital', 'general_hospital', 'skin_care_clinic',
+        'physiotherapist', 'medical_center',
+    ],
+    'clinic_name_words' => ['clinic', 'dental', 'dentist', 'hospital', 'care', 'centre', 'center', 'health', 'polyclinic', 'nursing home', 'speciality', 'specialty', 'smile'],
+
     // Never leads: shops, labs and government facilities.
     'reject_types' => ['pharmacy', 'drugstore', 'medical_lab', 'veterinary_care', 'store', 'insurance_agency', 'school', 'university'],
-    'reject_name_words' => ['yoga', 'salon', 'beauty parlour', 'spa ', 'gym', 'fitness', 'government', 'govt', 'phc', 'uphc', 'primary health centre', 'basti dawakhana', 'esi ', 'area hospital', 'district hospital', 'pharmacy', 'medical store', 'diagnostic', 'laboratory', 'lab ', 'scan', 'veterinary', 'pet '],
+    'reject_name_words' => ['ayurved', 'homoeo', 'homeo', 'naturopathy', 'nature cure', 'unani', 'siddha', 'child development', 'autism', 'speech therapy', 'de-addiction', 'rehabilitation centre', 'yoga', 'salon', 'beauty parlour', 'spa ', 'gym', 'fitness', 'government', 'govt', 'phc', 'uphc', 'primary health centre', 'basti dawakhana', 'esi ', 'area hospital', 'district hospital', 'pharmacy', 'medical store', 'diagnostic', 'laboratory', 'lab ', 'scan', 'veterinary', 'pet '],
 
     // Known groups with their own central software: imported as Low priority, segment Chain.
     'chains' => ['clove dental', 'apollo', 'smiline', 'partha dental', 'sabka dentist', 'fms dental', 'dentistree', 'mydentist', 'aster', 'kims', 'yashoda', 'care hospital', 'rainbow', 'medicover', 'sunshine', 'continental', 'star hospital'],

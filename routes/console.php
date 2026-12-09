@@ -305,3 +305,16 @@ Artisan::command('vx:sweep-queued', function () {
 })->purpose('Veenix CRM: run the next clinic sweep queued from the Find clinics page');
 
 Schedule::command('vx:sweep-queued')->everyMinute()->withoutOverlapping(720)->runInBackground();
+
+Artisan::command('vx:sweep-recheck {area}', function () {
+    // Free: applies the current clinic rules to places already checked (saved details), shows what would be added.
+    $sweep = new \App\Services\Veenix\ClinicSweep(new \App\Services\Veenix\PlacesClient, fn ($m) => $this->line($m));
+    $sweep->recheck($this->argument('area'));
+    $q = \App\Models\VeenixSweepPlace::where('area', $this->argument('area'));
+    $this->info('Clinics waiting to be added: '.(clone $q)->where('status', 'clinic')->count()
+        .' · not clinics: '.(clone $q)->where('status', 'rejected')->count()
+        .' · not checked yet: '.(clone $q)->where('status', 'found')->count());
+    $this->line('Top reasons for leaving out:');
+    (clone $q)->where('status', 'rejected')->selectRaw('reason, count(*) as n')->groupBy('reason')->orderByDesc('n')->limit(12)
+        ->get()->each(fn ($r) => $this->line("  {$r->n}  {$r->reason}"));
+})->purpose('Veenix CRM: re-apply the clinic rules to an area\'s checked places (free)');
