@@ -174,6 +174,27 @@ class VeenixLeadResource extends Resource
                 SelectFilter::make('city')->options(fn () => VeenixLead::query()->whereNotNull('city')->distinct()->orderBy('city')->pluck('city', 'city')->all())->searchable()->multiple(),
                 SelectFilter::make('district')->options(fn () => VeenixLead::query()->whereNotNull('district')->distinct()->orderBy('district')->pluck('district', 'district')->all())->searchable()->multiple(),
                 SelectFilter::make('locality')->label('Area')->options(fn () => VeenixLead::query()->whereNotNull('locality')->where('locality', '!=', '')->distinct()->orderBy('locality')->pluck('locality', 'locality')->all())->searchable()->multiple(),
+                SelectFilter::make('reviews')->label('Reviews')->options(['20' => '20+', '50' => '50+', '100' => '100+', '300' => '300+', '1000' => '1,000+'])
+                    ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->where('review_count', '>=', (int) $data['value']) : $query),
+                SelectFilter::make('rating')->label('Rating')->options(['4.0' => '4.0★ and above', '4.5' => '4.5★ and above', '4.8' => '4.8★ and above'])
+                    ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->where('rating', '>=', (float) $data['value']) : $query),
+                TernaryFilter::make('is_mobile')->label('Mobile number (WhatsApp)')->trueLabel('Mobile only')->falseLabel('Landline only'),
+                SelectFilter::make('contacted')->label('Last contacted')->options([
+                    'never' => 'Never contacted',
+                    '7' => 'Not in last 7 days',
+                    '14' => 'Not in last 14 days',
+                    'week' => 'Contacted this week',
+                ])->query(function (Builder $query, array $data) {
+                    $v = $data['value'] ?? null;
+                    $touch = fn ($q) => $q->whereIn('type', ['call', 'whatsapp', 'visit', 'email']);
+                    return match ($v) {
+                        'never' => $query->whereDoesntHave('activities', $touch),
+                        '7', '14' => $query->whereDoesntHave('activities', fn ($q) => $touch($q)->where('happened_at', '>=', now()->subDays((int) $v))),
+                        'week' => $query->whereHas('activities', fn ($q) => $touch($q)->where('happened_at', '>=', now()->subDays(7))),
+                        default => $query,
+                    };
+                }),
+                Filter::make('unassigned')->label('Unassigned only')->query(fn (Builder $query) => $query->whereNull('owner_id')),
                 SelectFilter::make('owner_id')->label('Owner')->options(fn () => static::ownerOptions()),
                 SelectFilter::make('source')->options(VeenixLead::SOURCES),
                 Filter::make('due')->label('Due today or overdue')->query(fn (Builder $query) => $query->dueBy(today())),

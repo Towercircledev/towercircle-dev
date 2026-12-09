@@ -74,6 +74,22 @@ class ScreensTest extends VeenixCrmTestCase
         $this->assertNotNull($a->fresh()->archived_at);
     }
 
+    public function test_calling_filters(): void
+    {
+        $big = VeenixLead::create(['clinic_name' => 'Big', 'review_count' => 500, 'rating' => 4.7, 'is_mobile' => true, 'locality' => 'Miyapur']);
+        $small = VeenixLead::create(['clinic_name' => 'Small', 'review_count' => 10, 'rating' => 3.9, 'is_mobile' => false, 'owner_id' => $this->user->id, 'locality' => 'Ameerpet']);
+        $small->activities()->create(['type' => 'call', 'body' => 'x', 'happened_at' => now()->subDay()]);
+
+        $list = fn () => Livewire::test(ListVeenixLeads::class);
+        $list()->filterTable('reviews', '100')->assertCanSeeTableRecords([$big])->assertCanNotSeeTableRecords([$small]);
+        $list()->filterTable('rating', '4.5')->assertCanSeeTableRecords([$big])->assertCanNotSeeTableRecords([$small]);
+        $list()->filterTable('is_mobile', true)->assertCanSeeTableRecords([$big])->assertCanNotSeeTableRecords([$small]);
+        $list()->filterTable('contacted', 'never')->assertCanSeeTableRecords([$big])->assertCanNotSeeTableRecords([$small]);
+        $list()->filterTable('contacted', 'week')->assertCanSeeTableRecords([$small])->assertCanNotSeeTableRecords([$big]);
+        $list()->filterTable('unassigned')->assertCanSeeTableRecords([$big])->assertCanNotSeeTableRecords([$small]);
+        $list()->filterTable('locality', ['Miyapur'])->assertCanSeeTableRecords([$big])->assertCanNotSeeTableRecords([$small]);
+    }
+
     public function test_import_page_imports_the_tracker_csv(): void
     {
         $file = UploadedFile::fake()->createWithContent('veenix-tracker.csv', file_get_contents(base_path('tests/Fixtures/veenix-tracker.csv')));
