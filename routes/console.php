@@ -223,6 +223,7 @@ Artisan::command('vx:callback-alerts', function () {
 Artisan::command('vx:sweep {area? : Area key from config/veenix_sweep.php, e.g. hyd-test, hyderabad, warangal}
     {--list : Show the areas and stop}
     {--terms= : Comma-separated search terms instead of the full list (quicker test)}
+    {--set= : Search term set from config: standard (default), dental, wide}
     {--skip-find : Only finish identifying and importing places found earlier}
     {--owner= : Email of the CRM user who owns the new leads (default nikhil@veenix.in)}
     {--max= : Stop after this many paid Google requests}', function () {
@@ -247,6 +248,7 @@ Artisan::command('vx:sweep {area? : Area key from config/veenix_sweep.php, e.g. 
 
     $run = $sweep->run($this->argument('area'), array_filter([
         'terms' => $this->option('terms') ? array_map('trim', explode(',', $this->option('terms'))) : null,
+        'term_set' => $this->option('set'),
         'find' => ! $this->option('skip-find'),
         'owner_id' => $owner,
     ], fn ($v) => $v !== null));
@@ -269,3 +271,37 @@ Artisan::command('vx:sweep {area? : Area key from config/veenix_sweep.php, e.g. 
 
     return $run->status === 'failed' ? 1 : 0;
 })->purpose('Veenix CRM: find every clinic on Google Maps in an area and add them as leads');
+
+Artisan::command('vx:sweep-queued', function () {
+    // Runs clinic sweeps started from the CRM's Find clinics page, one at a time, in the background.
+    // A run left "running" for over 30 minutes without progress (server restart) is marked failed so it can be continued.
+    \App\Models\VeenixSweepRun::whereIn('status', ['running', 'stopping'])->where('updated_at', '<', now()->subMinutes(30))
+        ->update(['status' => 'failed', 'message' => 'Interrupted (server restart?). Use Continue — nothing is fetched twice.', 'finished_at' => now()]);
+    if (\App\Models\VeenixSweepRun::whereIn('status', ['running', 'stopping'])->exists()) {
+        return;
+    }
+    $run = \App\Models\VeenixSweepRun::where('status', 'queued')->orderBy('id')->first();
+    if (! $run) {
+        return;
+    }
+    if (! config('services.google_places.key')) {
+        $run->update(['status' => 'failed', 'message' => 'GOOGLE_PLACES_KEY is not set in .env', 'finished_at' => now()]);
+
+        return;
+    }
+
+    $this->line("Sweep #{$run->id}: {$run->area}");
+    $client = new \App\Services\Veenix\PlacesClient;
+    $done = (new \App\Services\Veenix\ClinicSweep($client, fn ($m) => $this->line($m)))->run($run->area, (array) $run->options, $run);
+
+    $s = $done->stats ?? [];
+    Notify::team(
+        ($done->status === 'finished' ? '✅ ' : '⚠️ ').'Clinic sweep '.$done->status.': '.$done->areaName(),
+        ($s['imported'] ?? 0).' clinics added to the Veenix CRM ('.($s['skipped'] ?? 0).' already there, '.($s['rejected'] ?? 0).' places were not clinics).'
+            .($done->message ? "\n".$done->message : '')
+            ."\nGoogle lookups: ".(($done->requests['details_pro'] ?? 0) + ($done->requests['details_enterprise'] ?? 0))
+            ."\nOpen: https://".config('app.veenix_crm_domain').'/find-clinics'
+    );
+})->purpose('Veenix CRM: run the next clinic sweep queued from the Find clinics page');
+
+Schedule::command('vx:sweep-queued')->everyMinute()->withoutOverlapping(720)->runInBackground();

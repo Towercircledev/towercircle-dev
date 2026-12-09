@@ -80,28 +80,42 @@ class ClinicSweep
         ];
     }
 
+    public static function terms(?string $set = null): array
+    {
+        $set ??= config('veenix_sweep.default_term_set', 'standard');
+
+        return config("veenix_sweep.term_sets.$set.terms") ?? config('veenix_sweep.term_sets.standard.terms');
+    }
+
     /**
-     * @param  array{terms?: string[], find?: bool, owner_id?: int|null}  $options
+     * @param  array{terms?: string[], term_set?: string, find?: bool, owner_id?: int|null}  $options
+     * @param  VeenixSweepRun|null  $run  a run queued from the CRM; a new one is made when null
      */
-    public function run(string $areaKey, array $options = []): VeenixSweepRun
+    public function run(string $areaKey, array $options = [], ?VeenixSweepRun $run = null): VeenixSweepRun
     {
         $area = static::area($areaKey);
-        $terms = $options['terms'] ?? config('veenix_sweep.terms');
-        $run = VeenixSweepRun::create(['area' => $areaKey, 'status' => 'running']);
-        $stats = ['cells' => 0, 'cells_split' => 0, 'capped_at_min_size' => [], 'ids_found' => 0, 'new_places' => 0,
-            'clinics' => 0, 'rejected' => 0, 'imported' => 0, 'skipped' => 0, 'no_mobile' => 0];
+        $terms = $options['terms'] ?? static::terms($options['term_set'] ?? null);
+        $run ??= VeenixSweepRun::create(['area' => $areaKey, 'options' => $options]);
+        $run->fill(['status' => 'running', 'started_at' => now(), 'message' => null, 'finished_at' => null])->save();
+        $stats = ['cells' => 0, 'cells_split' => 0, 'cells_left' => 0, 'capped_at_min_size' => [], 'ids_found' => 0, 'new_places' => 0,
+            'clinics' => 0, 'rejected' => 0, 'imported' => 0, 'skipped' => 0, 'no_mobile' => 0, 'to_check' => 0, 'find_done' => false];
 
         try {
             if ($options['find'] ?? true) {
                 $this->find($area, $terms, $run, $stats);
             }
+            $stats['find_done'] = true;
             $this->identify($area, $run, $stats);
             $this->contactAndImport($area, $run, $stats, $options['owner_id'] ?? null);
             $run->status = 'finished';
+            $run->phase = 'done';
             $run->message = null;
         } catch (RequestCapReached $e) {
             $run->status = 'stopped';
             $run->message = $e->getMessage();
+        } catch (StopRequested) {
+            $run->status = 'stopped';
+            $run->message = 'Stopped from the CRM. Use Continue to carry on — nothing is fetched twice.';
         } catch (\Throwable $e) {
             $run->status = 'failed';
             $run->message = Str::limit($e->getMessage(), 500);
@@ -118,6 +132,21 @@ class ClinicSweep
         return $run;
     }
 
+    /** Saves progress for the CRM page and stops if someone pressed Stop there. */
+    protected function progress(VeenixSweepRun $run, array $stats, string $phase): void
+    {
+        $status = VeenixSweepRun::whereKey($run->id)->value('status');
+        $run->forceFill([
+            'phase' => $phase,
+            'stats' => array_merge($stats, ['capped_at_min_size' => array_slice($stats['capped_at_min_size'], 0, 50)]),
+            'requests' => $this->places->counts,
+            'estimated_cost_usd' => $this->places->estimatedCostUsd(),
+        ])->save();
+        if ($status === 'stopping') {
+            throw new StopRequested;
+        }
+    }
+
     /** Pass 1: free ID-only searches over the grid. */
     protected function find(array $area, array $terms, VeenixSweepRun $run, array &$stats): void
     {
@@ -125,6 +154,7 @@ class ClinicSweep
         $queue = static::cells($area);
         $seen = [];
         ($this->log)('Searching '.count($queue).' cells × '.count($terms).' terms in '.$area['name'].'…');
+        $this->progress($run, $stats, 'find');
 
         while ($cell = array_shift($queue)) {
             $stats['cells']++;
@@ -147,7 +177,13 @@ class ClinicSweep
             if ($stats['cells'] % 25 === 0) {
                 ($this->log)("  {$stats['cells']} cells searched, ".count($seen).' places so far, '.count($queue).' cells left');
             }
+            if ($stats['cells'] % 10 === 0) {
+                $stats['ids_found'] = count($seen);
+                $stats['cells_left'] = count($queue);
+                $this->progress($run, $stats, 'find');
+            }
         }
+        $stats['cells_left'] = 0;
 
         $stats['ids_found'] = count($seen);
         $known = VeenixSweepPlace::whereIn('place_id', array_keys($seen))->pluck('place_id')->flip();
@@ -168,10 +204,16 @@ class ClinicSweep
     protected function identify(array $area, VeenixSweepRun $run, array &$stats): void
     {
         $inCrm = VeenixLead::whereNotNull('google_place_id')->pluck('google_place_id')->flip();
+        $stats['to_check'] = VeenixSweepPlace::where('area', $area['key'])->where('status', 'found')->count();
+        $this->progress($run, $stats, 'identify');
+        $done = 0;
 
         VeenixSweepPlace::where('area', $area['key'])->where('status', 'found')->orderBy('id')
-            ->chunkById(200, function ($chunk) use ($inCrm, &$stats) {
+            ->chunkById(200, function ($chunk) use ($inCrm, &$stats, $run, &$done) {
                 foreach ($chunk as $place) {
+                    if (++$done % 25 === 0) {
+                        $this->progress($run, $stats, 'identify');
+                    }
                     if (isset($inCrm[$place->place_id])) {
                         $place->update(['status' => 'skipped', 'reason' => 'Already in CRM']);
                         $stats['skipped']++;
@@ -196,10 +238,16 @@ class ClinicSweep
     protected function contactAndImport(array $area, VeenixSweepRun $run, array &$stats, ?int $ownerId): void
     {
         $import = null;
+        $stats['to_check'] = VeenixSweepPlace::where('area', $area['key'])->where('status', 'clinic')->count();
+        $this->progress($run, $stats, 'contact');
+        $done = 0;
 
         VeenixSweepPlace::where('area', $area['key'])->where('status', 'clinic')->orderBy('id')
-            ->chunkById(200, function ($chunk) use ($area, $run, &$stats, $ownerId, &$import) {
+            ->chunkById(200, function ($chunk) use ($area, $run, &$stats, $ownerId, &$import, &$done) {
                 foreach ($chunk as $place) {
+                    if (++$done % 25 === 0) {
+                        $this->progress($run, $stats, 'contact');
+                    }
                     $contact = $this->places->details($place->place_id, PlacesClient::CONTACT_FIELDS, 'details_enterprise');
                     $import ??= VeenixImport::create(['file_name' => 'Google sweep: '.$area['name'], 'source' => 'google_sweep']);
                     $run->vx_import_id ??= $import->id;

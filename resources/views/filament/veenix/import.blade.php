@@ -1,20 +1,20 @@
 <x-filament-panels::page>
-    <form wire:submit="import" class="space-y-6">
+    <form wire:submit="import" style="display:flex;flex-direction:column;gap:1.5rem;">
         {{ $this->form }}
         <x-filament::button type="submit" icon="heroicon-o-arrow-up-tray" wire:loading.attr="disabled">Import</x-filament::button>
     </form>
 
     @if ($last && ($last->skipped || $last->errors))
         <x-filament::section heading="What was skipped in this import" collapsible>
-            <div class="overflow-x-auto">
-                <table class="w-full text-sm">
-                    <thead><tr class="text-left text-gray-500"><th class="py-1 pe-4">Row</th><th class="py-1 pe-4">Clinic</th><th class="py-1">Reason</th></tr></thead>
+            <div style="overflow-x:auto;">
+                <table style="width:100%;font-size:.875rem;">
+                    <thead><tr style="text-align:left;opacity:.65;"><th style="padding:.25rem 1rem .25rem 0;">Row</th><th style="padding:.25rem 1rem .25rem 0;">Clinic</th><th style="padding:.25rem 0;">Reason</th></tr></thead>
                     <tbody>
                         @foreach (array_merge($last->errors ?? [], $last->skipped ?? []) as $s)
-                            <tr class="border-t border-gray-100 dark:border-white/5">
-                                <td class="py-1 pe-4">{{ $s['row'] }}</td>
-                                <td class="py-1 pe-4">{{ $s['clinic'] ?? '—' }}</td>
-                                <td class="py-1">{{ $s['reason'] }}</td>
+                            <tr style="border-top:1px solid rgba(127,127,127,.15);">
+                                <td style="padding:.25rem 1rem .25rem 0;">{{ $s['row'] }}</td>
+                                <td style="padding:.25rem 1rem .25rem 0;">{{ $s['clinic'] ?? '—' }}</td>
+                                <td style="padding:.25rem 0;">{{ $s['reason'] }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -25,18 +25,18 @@
 
     @if ($recent->isNotEmpty())
         <x-filament::section heading="Recent imports">
-            <div class="overflow-x-auto">
-                <table class="w-full text-sm">
-                    <thead><tr class="text-left text-gray-500"><th class="py-1 pe-4">When</th><th class="py-1 pe-4">File</th><th class="py-1 pe-4">Added</th><th class="py-1 pe-4">Skipped</th><th class="py-1 pe-4">Flagged</th><th class="py-1">By</th></tr></thead>
+            <div style="overflow-x:auto;">
+                <table style="width:100%;font-size:.875rem;">
+                    <thead><tr style="text-align:left;opacity:.65;"><th style="padding:.25rem 1rem .25rem 0;">When</th><th style="padding:.25rem 1rem .25rem 0;">File</th><th style="padding:.25rem 1rem .25rem 0;">Added</th><th style="padding:.25rem 1rem .25rem 0;">Skipped</th><th style="padding:.25rem 1rem .25rem 0;">Flagged</th><th style="padding:.25rem 0;">By</th></tr></thead>
                     <tbody>
                         @foreach ($recent as $r)
-                            <tr class="border-t border-gray-100 dark:border-white/5">
-                                <td class="py-1 pe-4 whitespace-nowrap">{{ $r->created_at->format('d M, h:i A') }}</td>
-                                <td class="py-1 pe-4">{{ $r->file_name }}</td>
-                                <td class="py-1 pe-4">{{ $r->created_count }}</td>
-                                <td class="py-1 pe-4">{{ $r->skipped_count }}</td>
-                                <td class="py-1 pe-4">{{ $r->flagged_count }}</td>
-                                <td class="py-1">{{ $r->user?->name ?? '—' }}</td>
+                            <tr style="border-top:1px solid rgba(127,127,127,.15);">
+                                <td style="padding:.25rem 1rem .25rem 0;white-space:nowrap;">{{ $r->created_at->format('d M, h:i A') }}</td>
+                                <td style="padding:.25rem 1rem .25rem 0;">{{ $r->file_name }}</td>
+                                <td style="padding:.25rem 1rem .25rem 0;">{{ $r->created_count }}</td>
+                                <td style="padding:.25rem 1rem .25rem 0;">{{ $r->skipped_count }}</td>
+                                <td style="padding:.25rem 1rem .25rem 0;">{{ $r->flagged_count }}</td>
+                                <td style="padding:.25rem 0;">{{ $r->user?->name ?? '—' }}</td>
                             </tr>
                         @endforeach
                     </tbody>

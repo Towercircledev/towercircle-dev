@@ -8,13 +8,33 @@
 return [
     'min_cell_km' => 0.3,
 
-    // Searched in every cell. Fewer, broader terms keep the run short; the type pass below catches the rest.
-    'terms' => [
-        'dental clinic', 'dentist', 'dental hospital', 'orthodontist',
-        'multispeciality clinic', 'polyclinic', 'clinic', 'nursing home',
-        'skin clinic', 'gynaecology clinic', 'orthopaedic clinic', 'child clinic',
-        'ENT clinic', 'eye clinic', 'physiotherapy clinic', 'diabetes clinic',
+    // Search term sets. "standard" covers dental and the specialities Veenix serves without the very broad
+    // "clinic" (which pulls in pet, beauty and yoga places that cost a lookup each before being thrown away).
+    'term_sets' => [
+        'standard' => [
+            'label' => 'Dental + multi-speciality (recommended)',
+            'terms' => [
+                'dental clinic', 'dentist', 'dental hospital', 'orthodontist',
+                'multispeciality clinic', 'polyclinic', 'family clinic', 'nursing home',
+                'skin clinic', 'gynaecology clinic', 'orthopaedic clinic', 'child clinic',
+                'ENT clinic', 'eye clinic', 'physiotherapy clinic', 'diabetes clinic',
+            ],
+        ],
+        'dental' => [
+            'label' => 'Dental only (cheapest)',
+            'terms' => ['dental clinic', 'dentist', 'dental hospital', 'orthodontist'],
+        ],
+        'wide' => [
+            'label' => 'Everything incl. "clinic" (most places, most lookups)',
+            'terms' => [
+                'dental clinic', 'dentist', 'dental hospital', 'orthodontist',
+                'multispeciality clinic', 'polyclinic', 'clinic', 'nursing home',
+                'skin clinic', 'gynaecology clinic', 'orthopaedic clinic', 'child clinic',
+                'ENT clinic', 'eye clinic', 'physiotherapy clinic', 'diabetes clinic',
+            ],
+        ],
     ],
+    'default_term_set' => 'standard',
 
     // Google place types that count as a clinic we can sell to.
     'clinic_types' => [
@@ -24,7 +44,7 @@ return [
 
     // Never leads: shops, labs and government facilities.
     'reject_types' => ['pharmacy', 'drugstore', 'medical_lab', 'veterinary_care', 'store', 'insurance_agency', 'school', 'university'],
-    'reject_name_words' => ['government', 'govt', 'phc', 'uphc', 'primary health centre', 'basti dawakhana', 'esi ', 'area hospital', 'district hospital', 'pharmacy', 'medical store', 'diagnostic', 'laboratory', 'lab ', 'scan', 'veterinary', 'pet '],
+    'reject_name_words' => ['yoga', 'salon', 'beauty parlour', 'spa ', 'gym', 'fitness', 'government', 'govt', 'phc', 'uphc', 'primary health centre', 'basti dawakhana', 'esi ', 'area hospital', 'district hospital', 'pharmacy', 'medical store', 'diagnostic', 'laboratory', 'lab ', 'scan', 'veterinary', 'pet '],
 
     // Known groups with their own central software: imported as Low priority, segment Chain.
     'chains' => ['clove dental', 'apollo', 'smiline', 'partha dental', 'sabka dentist', 'fms dental', 'dentistree', 'mydentist', 'aster', 'kims', 'yashoda', 'care hospital', 'rainbow', 'medicover', 'sunshine', 'continental', 'star hospital'],
