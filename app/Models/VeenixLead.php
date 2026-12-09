@@ -173,12 +173,12 @@ class VeenixLead extends Model
         return (bool) preg_match('/^\+91[6-9]\d{9}$/', (string) $phone);
     }
 
-    public function whatsappUrl(string $lang = 'en'): ?string
+    public function whatsappUrl(): ?string
     {
         if (! $this->is_mobile) {
             return null;
         }
-        $text = $lang === 'te' ? ($this->opener_te ?: $this->opener_en) : ($this->opener_en ?: $this->opener_te);
+        $text = $this->opener_en;
 
         return 'https://wa.me/'.ltrim($this->phone, '+').($text ? '?text='.rawurlencode($text) : '');
     }

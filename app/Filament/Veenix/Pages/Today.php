@@ -85,10 +85,9 @@ class Today extends Page implements HasTable
             ->recordUrl(fn (VeenixLead $r) => VeenixLeadResource::getUrl('edit', ['record' => $r]))
             ->recordActions([
                 LeadActions::call()->iconButton(),
-                LeadActions::whatsapp('en')->iconButton(),
+                LeadActions::whatsapp()->iconButton(),
                 LeadActions::quickLog()->button()->size('sm'),
                 ActionGroup::make([
-                    LeadActions::whatsapp('te'),
                     EditAction::make()->label('Open')->url(fn (VeenixLead $r) => VeenixLeadResource::getUrl('edit', ['record' => $r])),
                 ]),
             ])

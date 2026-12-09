@@ -14,8 +14,7 @@ class CreateVeenixLead extends CreateRecord
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $lead = new VeenixLead($data);
-        $data['opener_en'] = $data['opener_en'] ?? Openers::make($lead, 'en');
-        $data['opener_te'] = $data['opener_te'] ?? Openers::make($lead, 'te');
+        $data['opener_en'] = $data['opener_en'] ?? Openers::make($lead);
 
         return $data;
     }

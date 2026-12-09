@@ -33,8 +33,7 @@ class EditVeenixLead extends EditRecord
     {
         return [
             LeadActions::call(),
-            LeadActions::whatsapp('en'),
-            LeadActions::whatsapp('te'),
+            LeadActions::whatsapp(),
             LeadActions::quickLog()->after(fn () => $this->refreshFormData(['stage', 'call_back_at', 'demo_at', 'next_follow_up_at', 'lost_reason', 'lost_reason_other', 'notes'])),
             ActionGroup::make([
                 Action::make('archive')->label(fn (VeenixLead $record) => $record->archived_at ? 'Restore from archive' : 'Archive')

@@ -25,13 +25,13 @@ class LeadActions
             ->visible(fn (VeenixLead $record) => (bool) $record->phone);
     }
 
-    public static function whatsapp(string $lang = 'en'): Action
+    public static function whatsapp(): Action
     {
-        return Action::make('whatsapp_'.$lang)
-            ->label($lang === 'te' ? 'WhatsApp (Telugu)' : 'WhatsApp')
+        return Action::make('whatsapp_en')
+            ->label('WhatsApp')
             ->icon('heroicon-o-chat-bubble-left-right')->color('success')
-            ->url(fn (VeenixLead $record) => $record->whatsappUrl($lang), true)
-            ->visible(fn (VeenixLead $record) => $record->is_mobile && ($lang === 'en' || filled($record->opener_te)));
+            ->url(fn (VeenixLead $record) => $record->whatsappUrl(), true)
+            ->visible(fn (VeenixLead $record) => $record->is_mobile);
     }
 
     /** Log a call / WhatsApp / visit and set what happens next, in one step. */

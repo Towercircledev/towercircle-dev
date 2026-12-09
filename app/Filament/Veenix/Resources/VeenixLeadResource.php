@@ -105,9 +105,9 @@ class VeenixLeadResource extends Resource
                 Toggle::make('do_not_contact')->label('Do not contact')
                     ->helperText('Hides this clinic everywhere and blocks re-import of its number.'),
             ]),
-            Section::make('WhatsApp openers')->columnSpanFull()->collapsed()->columns(2)->schema([
-                Textarea::make('opener_en')->label('English')->rows(5),
-                Textarea::make('opener_te')->label('Telugu')->rows(5),
+            Section::make('WhatsApp opener')->columnSpanFull()->collapsed()->schema([
+                Textarea::make('opener_en')->hiddenLabel()->rows(4)
+                    ->helperText('Sent by the WhatsApp button. Written automatically from CRM settings; edit it here for this clinic only.'),
             ]),
             Section::make('Where this lead came from')->columnSpanFull()->collapsed()->columns(3)->visibleOn('edit')->schema([
                 TextEntry::make('created_at')->label('Added')->dateTime('d M Y, h:i A'),
@@ -180,10 +180,9 @@ class VeenixLeadResource extends Resource
             ])
             ->recordActions([
                 LeadActions::call()->iconButton(),
-                LeadActions::whatsapp('en')->iconButton(),
+                LeadActions::whatsapp()->iconButton(),
                 LeadActions::quickLog()->iconButton(),
                 ActionGroup::make([
-                    LeadActions::whatsapp('te'),
                     EditAction::make()->label('Open'),
                 ]),
             ])

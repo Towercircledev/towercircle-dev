@@ -44,20 +44,16 @@ class CrmSettings extends Page implements HasForms
 
     public function form(Schema $schema): Schema
     {
-        $help = 'You can use {clinic}, {area}, {reviews}, {rating}, {sender}. English templates also take {hook}: a line that mentions the clinic\'s Google reviews or area.';
+        $help = 'You can use {clinic}, {area}, {reviews}, {rating}, {sender} and {hook}: a line that mentions the clinic\'s Google reviews or area.';
 
         return $schema->statePath('data')->components([
             Section::make('Defaults')->columns(2)->schema([
                 TextInput::make('sender_name')->label('Your name in openers')->required()->maxLength(40),
                 TextInput::make('not_now_days')->label('"Not now" comes back after (days)')->numeric()->minValue(7)->maxValue(365)->required(),
             ]),
-            Section::make('WhatsApp openers – English')->description($help)->schema([
+            Section::make('WhatsApp openers')->description($help)->schema([
                 Textarea::make('opener_en_dental')->label('Dental clinics')->rows(4)->required(),
                 Textarea::make('opener_en_general')->label('Multi-speciality and other clinics')->rows(4)->required(),
-            ]),
-            Section::make('WhatsApp openers – Telugu')->description($help)->schema([
-                Textarea::make('opener_te_dental')->label('Dental clinics')->rows(4)->required(),
-                Textarea::make('opener_te_general')->label('Multi-speciality and other clinics')->rows(4)->required(),
             ]),
         ]);
     }

@@ -38,7 +38,6 @@ class LeadImporter
         'stage' => ['status', 'stage'],
         'next_follow_up_at' => ['nextfollowup', 'followup', 'nextfollowupat'],
         'opener_en' => ['whatsappopener', 'opener', 'openeren', 'opener_en'],
-        'opener_te' => ['openerte', 'telugu opener', 'whatsappopenertelugu'],
         'notes' => ['notes', 'whyitfits', 'note', 'remarks'],
         'partner_name' => ['partner', 'referredby'],
     ];
@@ -223,7 +222,6 @@ class LeadImporter
             'partner_name' => $get('partner_name') ?: null,
             'notes' => $get('notes') ?: null,
             'opener_en' => $get('opener_en') ?: null,
-            'opener_te' => $get('opener_te') ?: null,
             'possible_duplicate' => $possibleDupe,
             'vx_import_id' => $import->id,
         ]);
@@ -240,8 +238,7 @@ class LeadImporter
             $lead->lost_reason_other = 'Imported as: '.$get('stage');
         }
 
-        $lead->opener_en ??= Openers::make($lead, 'en');
-        $lead->opener_te ??= Openers::make($lead, 'te');
+        $lead->opener_en ??= Openers::make($lead);
         $lead->save();
 
         return $lead;

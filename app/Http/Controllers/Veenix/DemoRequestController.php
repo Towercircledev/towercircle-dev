@@ -78,8 +78,7 @@ class DemoRequestController extends Controller
                 'next_follow_up_at' => now(),
                 'notes' => $note,
             ] + array_intersect_key($data, array_flip(['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'gclid', 'fbclid'])));
-            $lead->opener_en = Openers::make($lead, 'en');
-            $lead->opener_te = Openers::make($lead, 'te');
+            $lead->opener_en = Openers::make($lead);
             $lead->save();
             $lead->contacts()->create(['name' => $data['name'], 'role' => 'owner_doctor', 'phone' => $phone, 'is_decision_maker' => true]);
         }
