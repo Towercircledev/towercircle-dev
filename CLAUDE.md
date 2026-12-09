@@ -1,3 +1,13 @@
+# Towercircle app — project notes
+
+Laravel 13 + Filament 5 (PHP 8.3+). Two Filament panels in one app:
+- **Towercircle admin** (`/admin` on towercircle.in): `app/Providers/Filament/AdminPanelProvider.php`, screens in `app/Filament/{Resources,Pages,Widgets}`.
+- **Veenix CRM** (crm.veenix.in): `app/Providers/Filament/VeenixCrmPanelProvider.php`, screens only in `app/Filament/Veenix/`. Models `VeenixLead`, `VeenixContact`, `VeenixImport` (tables `vx_*`), services in `app/Services/Veenix/`. `App\Http\Middleware\VeenixCrmHost` keeps the two domains apart — any new route that must work on crm.veenix.in needs a name starting with an allowed prefix there.
+
+Conventions: Filament closures get values by parameter **name** (`$query`, `$record`, `$state`, `$get`), so use those names. Plain-English labels and helper text. Shared timeline = `activities` (polymorphic), tasks = `tasks`. Alerts go through `App\Services\Notify::team()`. Scheduled jobs live in `routes/console.php`.
+
+Tests: `php artisan test` (SQLite in memory, 2FA off via phpunit.xml). Veenix CRM tests in `tests/Feature/Veenix/`. Deploy: `deploy/deploy.sh` (migrate, filament:assets, caches).
+
 <laravel-boost-guidelines>
 # Laravel Application
 

@@ -27,4 +27,12 @@ Route::controller(SiteController::class)->group(function () {
 
 Route::post('/enquiry', [LeadController::class, 'store'])->middleware('throttle:6,10')->name('lead.store');
 
+// Veenix CRM: demo requests from the veenix.in landing page. Only on crm.veenix.in (see VeenixCrmHost).
+Route::domain(config('app.veenix_crm_domain'))->prefix('api/veenix')->name('veenix.api.')
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class, \App\Http\Middleware\CaptureAttribution::class])
+    ->group(function () {
+        Route::post('/leads', [\App\Http\Controllers\Veenix\DemoRequestController::class, 'store'])->middleware('throttle:6,10')->name('leads');
+        Route::options('/leads', [\App\Http\Controllers\Veenix\DemoRequestController::class, 'preflight'])->name('leads.preflight');
+    });
+
 Route::fallback([SiteController::class, 'fallback']);

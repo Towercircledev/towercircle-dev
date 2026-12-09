@@ -10,6 +10,7 @@ towercircle.in — Laravel 13 + Filament 5. Public site built from the Turacos "
 | Styles / JS | `resources/css/site.css`, `resources/js/site.js` (built with Vite into `public/build`, committed) |
 | Admin | `/admin` — Leads, Ad landing pages, Services, Projects, Reviews, Blog, FAQs, Team, Homepage & About, Site settings |
 | Lead capture | `app/Http/Controllers/LeadController.php`; source tracking in `app/Http/Middleware/CaptureAttribution.php` |
+| Veenix CRM | `crm.veenix.in` — `app/Filament/Veenix/`, `app/Models/Veenix*.php`, `app/Services/Veenix/`, tests in `tests/Feature/Veenix/` |
 
 ### Pages
 `/` · `/about` · `/services` · `/services/{slug}` · `/work` · `/work/{slug}` · `/blog` · `/blog/{slug}` · `/faq` · `/team` · `/contact` · `/lp/{slug}` (ad landing pages) · `/thank-you` · `/sitemap.xml` · `/robots.txt`
@@ -32,6 +33,17 @@ Team, Blog and FAQ can be switched off in **Site settings → Pages on/off**. Ea
 * **Daily summary at 9 am** (Telegram + email): renewals due in 30 and 7 days, overdue payments, tasks due and sites down.
 * **Roles**: Admin sees everything. Staff sees leads, clients, websites, renewals (no amounts), tasks and website content — not passwords, payments, settings or users. Manage users in Settings → Admin users.
 * **2FA** is required for every admin user (set up on first login with Google Authenticator; recovery codes shown once). Reset someone's 2FA from Settings → Admin users.
+
+### Veenix CRM (crm.veenix.in)
+Sales pipeline for the Veenix clinic software. It is a **second Filament panel in this same app** (`app/Providers/Filament/VeenixCrmPanelProvider.php`, screens in `app/Filament/Veenix/`), served only on `VEENIX_CRM_DOMAIN`. Data lives in its own `vx_*` tables; it reuses the timeline (`activities`), tasks, users/2FA, Telegram/email alerts and backups. It is **not** connected to the Veenix clinic app.
+* **Who can open it:** Admins, users with *Can open Veenix CRM* ticked (Settings → Admin users), and the *Veenix sales* role (CRM only, no Towercircle admin).
+* **Today** (home): overdue, call-backs at the time the clinic asked, follow-ups and demos, with one-tap Call, WhatsApp (English/Telugu opener) and **Log** (record the call and set the next step in one go).
+* **Leads**: stages New → Contacted → Replied → Call back → Demo booked → Demo done → Trial → Paid, plus Not now (comes back after 60 days), Lost (needs a reason) and Do not contact (hidden, blocks re-import). Contacts, timeline and tasks on each lead. Archive instead of delete.
+* **Import**: CSV from the Google Maps sweep or the old lead tracker. Duplicates are skipped by Google place ID or phone; same name + area is imported and flagged.
+* **Pipeline**: board of open leads by stage. **CRM settings**: WhatsApp opener templates and the "Not now" days.
+* **Website demo form**: `POST https://crm.veenix.in/api/veenix/leads` (only from `VEENIX_FORM_ORIGINS`) creates a high-priority lead and sends a Telegram/email alert.
+* **Reminders**: a Veenix section in the 9 am daily summary, and a Telegram ping ~15 minutes before each call-back or demo (`vx:callback-alerts`, 8 am – 9 pm).
+* On crm.veenix.in the Towercircle website, enquiry form and `/admin` answer 404, and robots are blocked. The CRM screens do not exist on towercircle.in.
 
 ### Leads and Google Ads
 * Every form saves to **Leads** with the Google click ID (gclid), UTM tags, first page visited and the page the form was sent from. An email goes to the addresses in Site settings.

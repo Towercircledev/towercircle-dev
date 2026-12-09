@@ -38,7 +38,9 @@ class UserResource extends Resource
             TextInput::make('email')->email()->required()->unique(ignoreRecord: true),
             TextInput::make('phone')->tel(),
             Select::make('role')->options(User::ROLES)->required()->default('staff')
-                ->helperText('Staff cannot see passwords, payments, settings or other users.'),
+                ->helperText('Staff cannot see passwords, payments, settings or other users. Veenix sales can only open the Veenix CRM.'),
+            \Filament\Forms\Components\Toggle::make('veenix_access')->label('Can open Veenix CRM (crm.veenix.in)')
+                ->helperText('Admins and Veenix sales always can.'),
             TextInput::make('password')->password()->revealable()->minLength(10)
                 ->required(fn (string $operation) => $operation === 'create')
                 ->dehydrated(fn ($state) => filled($state))

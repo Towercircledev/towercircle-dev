@@ -72,6 +72,26 @@ Artisan::command('tc:daily-digest', function () {
         $lines[] = '🔴 Sites down: '.$down->map(fn ($s) => $s->domain)->implode(', ');
     }
 
+    // Veenix CRM (crm.veenix.in): what each person has due today.
+    $vx = \App\Models\VeenixLead::query()->dueBy(today())->with('owner')->get()
+        ->sortBy(fn ($l) => $l->dueAt());
+    if ($vx->isNotEmpty()) {
+        $lines[] = '';
+        $lines[] = '🦷 Veenix CRM – due today: '.$vx->count().' ('.$vx->filter(fn ($l) => $l->dueAt()?->lt(today()))->count().' overdue)';
+        foreach ($vx->groupBy(fn ($l) => $l->owner?->name ?? 'No owner') as $owner => $items) {
+            $lines[] = '  '.$owner.':';
+            foreach ($items->take(20) as $l) {
+                $what = \App\Filament\Veenix\Pages\Today::reason($l);
+                $lines[] = '   • '.($l->dueAt()->isToday() ? $l->dueAt()->format('h:i A') : $l->dueAt()->format('d M')).' – '.$l->clinic_name
+                    .($l->areaLabel() ? ' ('.$l->areaLabel().')' : '').' – '.$what;
+            }
+            if ($items->count() > 20) {
+                $lines[] = '   … and '.($items->count() - 20).' more';
+            }
+        }
+        $lines[] = '  Open: https://'.config('app.veenix_crm_domain');
+    }
+
     if ($lines) {
         Notify::team('Towercircle daily summary – '.today()->format('d M'), implode("\n", $lines)."\n\nOpen admin: ".url(admin_path()));
     }
@@ -145,6 +165,7 @@ Artisan::command('tc:landing-ecommerce {--force : Reset the page content to the 
 Schedule::command('tc:check-sites')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('tc:check-ssl')->dailyAt('06:30');
 Schedule::command('tc:daily-digest')->dailyAt('09:00');
+Schedule::command('vx:callback-alerts')->everyFifteenMinutes()->between('08:00', '21:00')->withoutOverlapping();
 
 Artisan::command('tc:projects {--force : Overwrite projects that already exist}', function () {
     $disk = \Illuminate\Support\Facades\Storage::disk('public');
@@ -173,3 +194,28 @@ Artisan::command('tc:projects {--force : Overwrite projects that already exist}'
     }
     \Illuminate\Support\Facades\Cache::flush();
 })->purpose('Import portfolio case studies (Mihira, Tongue To Tail, Chahhat, GetShuddh)');
+
+Artisan::command('vx:callback-alerts', function () {
+    // Telegram ping about 15 minutes before each Veenix call-back or demo, once per lead and time.
+    $from = now();
+    $to = now()->addMinutes(20);
+    $due = \App\Models\VeenixLead::query()->active()->with('owner')
+        ->where(fn ($w) => $w->whereBetween('call_back_at', [$from, $to])->orWhereBetween('demo_at', [$from, $to]))->get();
+    $sent = 0;
+    foreach ($due as $l) {
+        $isDemo = $l->demo_at && $l->demo_at->between($from, $to);
+        $at = $isDemo ? $l->demo_at : $l->call_back_at;
+        $key = 'vx-alert:'.$l->id.':'.($isDemo ? 'demo' : 'cb').':'.$at->timestamp;
+        if (! \Illuminate\Support\Facades\Cache::add($key, true, now()->addDay())) {
+            continue;
+        }
+        Notify::team(
+            ($isDemo ? '📅 Demo at ' : '📞 Call back at ').$at->format('h:i A').' – '.$l->clinic_name,
+            trim(($l->areaLabel() ? $l->areaLabel()."\n" : '').($l->phone ? 'Phone: '.$l->phone."\n" : '').'Owner: '.($l->owner?->name ?? '—'))
+                ."\nOpen: https://".config('app.veenix_crm_domain').'/leads/'.$l->id.'/edit',
+            email: false,
+        );
+        $sent++;
+    }
+    $this->info("{$sent} alerts sent.");
+})->purpose('Veenix CRM: Telegram reminder shortly before each call-back and demo');

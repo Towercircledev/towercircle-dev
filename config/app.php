@@ -71,6 +71,12 @@ return [
 
     'admin_2fa_required' => (bool) env('ADMIN_2FA_REQUIRED', true),
 
+    // Veenix CRM: a second admin panel served only on this domain (see VeenixCrmPanelProvider).
+    'veenix_crm_domain' => env('VEENIX_CRM_DOMAIN', 'crm.veenix.in'),
+
+    // Sites allowed to post demo requests into the Veenix CRM (comma separated origins).
+    'veenix_form_origins' => array_filter(array_map('trim', explode(',', (string) env('VEENIX_FORM_ORIGINS', 'https://veenix.in,https://www.veenix.in')))),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
