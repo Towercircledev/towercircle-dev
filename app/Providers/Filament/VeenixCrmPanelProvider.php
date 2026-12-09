@@ -38,6 +38,7 @@ class VeenixCrmPanelProvider extends PanelProvider
             ->profile()
             ->brandName('Veenix CRM')
             ->brandLogo(asset('img/veenix-crm-logo.svg'))
+            ->darkModeBrandLogo(asset('img/veenix-crm-logo-dark.svg'))
             ->brandLogoHeight('2rem')
             ->favicon(asset('img/veenix-favicon.svg'))
             ->colors([
@@ -47,7 +48,7 @@ class VeenixCrmPanelProvider extends PanelProvider
             ->font('Inter')
             ->multiFactorAuthentication([
                 AppAuthentication::make()->recoverable(),
-            ], isRequired: (bool) config('app.admin_2fa_required'))
+            ], isRequired: (bool) config('app.veenix_crm_2fa_required'))
             ->globalSearchKeyBindings(['command+k', 'ctrl+k'])
             ->sidebarCollapsibleOnDesktop()
             ->navigationGroups([

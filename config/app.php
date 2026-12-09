@@ -74,6 +74,9 @@ return [
     // Veenix CRM: a second admin panel served only on this domain (see VeenixCrmPanelProvider).
     'veenix_crm_domain' => env('VEENIX_CRM_DOMAIN', 'crm.veenix.in'),
 
+    // 2FA on the Veenix CRM. Off by default (owner's choice); users can still turn it on from their profile.
+    'veenix_crm_2fa_required' => (bool) env('VEENIX_CRM_2FA_REQUIRED', false),
+
     // Sites allowed to post demo requests into the Veenix CRM (comma separated origins).
     'veenix_form_origins' => array_filter(array_map('trim', explode(',', (string) env('VEENIX_FORM_ORIGINS', 'https://veenix.in,https://www.veenix.in')))),
 
