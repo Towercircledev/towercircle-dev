@@ -43,6 +43,7 @@ Sales pipeline for the Veenix clinic software. It is a **second Filament panel i
 * **Pipeline**: board of open leads by stage. **CRM settings**: WhatsApp opener templates and the "Not now" days.
 * **Website demo form**: `POST https://crm.veenix.in/api/veenix/leads` (only from `VEENIX_FORM_ORIGINS`) creates a high-priority lead and sends a Telegram/email alert.
 * **Reminders**: a Veenix section in the 9 am daily summary, and a Telegram ping ~15 minutes before each call-back or demo (`vx:callback-alerts`, 8 am – 9 pm).
+* **Google Maps sweep** (`php artisan vx:sweep <area>`, areas in `config/veenix_sweep.php`): finds every clinic Google lists in an area and adds them as leads. Pass 1 searches a grid with free ID-only requests (full cells are split), pass 2 identifies each new place, pass 3 fetches phone/rating for real clinics only. Places are remembered in `vx_sweep_places`, so re-runs never pay twice. Needs `GOOGLE_PLACES_KEY` (restricted to Places API (New)); stops at `GOOGLE_PLACES_MAX_REQUESTS` paid requests (default 3000) — run again to continue. Start with `vx:sweep hyd-test`, then `hyderabad`, then the Telangana and AP towns (`vx:sweep --list`).
 * On crm.veenix.in the Towercircle website, enquiry form and `/admin` answer 404, and robots are blocked. The CRM screens do not exist on towercircle.in.
 
 ### Leads and Google Ads

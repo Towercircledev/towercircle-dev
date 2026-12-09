@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    // Google Places API (New) for the Veenix clinic sweep (php artisan vx:sweep). Restrict the key to Places API (New).
+    'google_places' => [
+        'key' => env('GOOGLE_PLACES_KEY'),
+        'max_requests_per_run' => (int) env('GOOGLE_PLACES_MAX_REQUESTS', 3000),
+    ],
+
 ];

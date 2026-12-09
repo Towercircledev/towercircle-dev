@@ -138,6 +138,17 @@ class LeadImporter
         return $import;
     }
 
+    /**
+     * Adds one clinic given as [field => value] (same field names as ALIASES keys), with the same
+     * duplicate checks as a CSV row. Used by the Google Places sweep. Returns the lead or the skip reason.
+     */
+    public static function importRecord(array $record, array $defaults, VeenixImport $import): VeenixLead|string
+    {
+        $map = array_combine(array_keys($record), array_keys($record));
+
+        return static::importRow($record, $map, $defaults, $import);
+    }
+
     /** Returns the new lead, or the reason it was skipped. */
     protected static function importRow(array $row, array $map, array $defaults, VeenixImport $import): VeenixLead|string
     {

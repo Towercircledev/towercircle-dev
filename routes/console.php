@@ -219,3 +219,53 @@ Artisan::command('vx:callback-alerts', function () {
     }
     $this->info("{$sent} alerts sent.");
 })->purpose('Veenix CRM: Telegram reminder shortly before each call-back and demo');
+
+Artisan::command('vx:sweep {area? : Area key from config/veenix_sweep.php, e.g. hyd-test, hyderabad, warangal}
+    {--list : Show the areas and stop}
+    {--terms= : Comma-separated search terms instead of the full list (quicker test)}
+    {--skip-find : Only finish identifying and importing places found earlier}
+    {--owner= : Email of the CRM user who owns the new leads (default nikhil@veenix.in)}
+    {--max= : Stop after this many paid Google requests}', function () {
+    if ($this->option('list') || ! $this->argument('area')) {
+        $this->table(['Area', 'Name', 'Wave', 'Cells to start'], collect(config('veenix_sweep.areas'))->map(fn ($a, $k) => [
+            $k, $a['name'], $a['wave'], count(\App\Services\Veenix\ClinicSweep::cells($a + ['key' => $k])),
+        ])->values());
+        $this->line('Run one with: php artisan vx:sweep hyd-test');
+
+        return;
+    }
+    if (! config('services.google_places.key')) {
+        $this->error('Add GOOGLE_PLACES_KEY=… to .env first (a key restricted to Places API (New)).');
+
+        return 1;
+    }
+
+    $owner = \App\Models\User::where('email', $this->option('owner') ?: 'nikhil@veenix.in')->value('id')
+        ?? \App\Models\User::where('role', 'admin')->orderBy('id')->value('id');
+    $client = new \App\Services\Veenix\PlacesClient(maxRequests: $this->option('max') ? (int) $this->option('max') : null);
+    $sweep = new \App\Services\Veenix\ClinicSweep($client, fn ($m) => $this->line($m));
+
+    $run = $sweep->run($this->argument('area'), array_filter([
+        'terms' => $this->option('terms') ? array_map('trim', explode(',', $this->option('terms'))) : null,
+        'find' => ! $this->option('skip-find'),
+        'owner_id' => $owner,
+    ], fn ($v) => $v !== null));
+
+    $s = $run->stats;
+    $this->newLine();
+    $this->table(['', ''], [
+        ['Status', $run->status.($run->message ? ' – '.$run->message : '')],
+        ['Cells searched (split when full)', $s['cells'].' ('.$s['cells_split'].' split)'],
+        ['Places found / new', $s['ids_found'].' / '.$s['new_places']],
+        ['Clinics / not clinics', $s['clinics'].' / '.$s['rejected']],
+        ['Added to CRM', $s['imported'].' ('.$s['no_mobile'].' without a mobile number)'],
+        ['Skipped (already in CRM)', $s['skipped']],
+        ['Google requests', collect($run->requests)->map(fn ($n, $k) => "$k: $n")->implode(', ')],
+        ['Estimated cost if beyond free tier', '$'.number_format($run->estimated_cost_usd, 2)],
+    ]);
+    if ($s['capped_at_min_size'] ?? []) {
+        $this->warn(count($s['capped_at_min_size']).' tiny cells still hit Google\'s limit (very dense spots). First few: '.implode(' | ', array_slice($s['capped_at_min_size'], 0, 5)));
+    }
+
+    return $run->status === 'failed' ? 1 : 0;
+})->purpose('Veenix CRM: find every clinic on Google Maps in an area and add them as leads');
