@@ -324,6 +324,11 @@ class ClinicSweep
         if (! array_intersect($types, config('veenix_sweep.clinic_types'))) {
             return 'Not a clinic ('.($primary ?: 'no medical category').')';
         }
+        // A doctor's own profile ("Dr. Hemanth - Ophthalmologist | Maxivision Eye Hospital", "Dr. Swetha U") is not a clinic
+        // to sell to, unless the listing is the doctor's clinic ("Dr. P Padma Laser ENT clinic").
+        if (preg_match('/^dr\b\.?/', $name) && in_array($primary, ['doctor', 'dentist', 'consultant'], true) && ! preg_match('/\bclinics?\b/', $name)) {
+            return 'Individual doctor listing';
+        }
         $saysClinic = collect(config('veenix_sweep.clinic_name_words'))->contains(fn ($w) => str_contains($name, $w));
         if (! in_array($primary, config('veenix_sweep.clinic_primary_types'), true) && ! $saysClinic) {
             return $primary === 'doctor' ? 'Individual doctor listing' : 'Not a clinic ('.($primary ?: 'no category').')';

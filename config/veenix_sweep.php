@@ -39,7 +39,7 @@ return [
     // Google place types that count as a clinic we can sell to.
     'clinic_types' => [
         'dentist', 'dental_clinic', 'doctor', 'medical_clinic', 'hospital', 'general_hospital', 'skin_care_clinic',
-        'physiotherapist', 'medical_center', 'chiropractor', 'wellness_center',
+        'physiotherapist', 'medical_center',
     ],
 
     // Main categories accepted as a clinic. A doctor's personal listing (primary type "doctor") only counts when its
@@ -51,11 +51,13 @@ return [
     'clinic_name_words' => ['clinic', 'dental', 'dentist', 'hospital', 'care', 'centre', 'center', 'health', 'polyclinic', 'nursing home', 'speciality', 'specialty', 'smile'],
 
     // Never leads: shops, labs and government facilities.
-    'reject_types' => ['pharmacy', 'drugstore', 'medical_lab', 'veterinary_care', 'store', 'insurance_agency', 'school', 'university'],
+    'reject_types' => ['pharmacy', 'drugstore', 'medical_lab', 'veterinary_care', 'store', 'insurance_agency', 'school', 'university',
+        'consultant', 'wellness_center', 'government_office', 'educational_institution', 'child_care_agency', 'beauty_salon',
+        'massage_spa', 'spa', 'service', 'chiropractor', 'gym', 'hair_salon', 'beauty_salon'],
     'reject_name_words' => ['ayurved', 'homoeo', 'homeo', 'naturopathy', 'nature cure', 'unani', 'siddha', 'child development', 'autism', 'speech therapy', 'de-addiction', 'rehabilitation centre', 'yoga', 'salon', 'beauty parlour', 'spa ', 'gym', 'fitness', 'government', 'govt', 'phc', 'uphc', 'primary health centre', 'basti dawakhana', 'esi ', 'area hospital', 'district hospital', 'pharmacy', 'medical store', 'diagnostic', 'laboratory', 'lab ', 'scan', 'veterinary', 'pet '],
 
     // Known groups with their own central software: imported as Low priority, segment Chain.
-    'chains' => ['clove dental', 'apollo', 'smiline', 'partha dental', 'sabka dentist', 'fms dental', 'dentistree', 'mydentist', 'aster', 'kims', 'yashoda', 'care hospital', 'rainbow', 'medicover', 'sunshine', 'continental', 'star hospital'],
+    'chains' => ['vlcc', 'pristyn care', 'kaya ', 'oliva', 'clove dental', 'apollo', 'smiline', 'partha dental', 'sabka dentist', 'fms dental', 'dentistree', 'mydentist', 'aster', 'kims', 'yashoda', 'care hospital', 'rainbow', 'medicover', 'sunshine', 'continental', 'star hospital'],
 
     'areas' => [
         // Test run first: three localities, compare with the leads already in the CRM.
