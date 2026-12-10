@@ -97,7 +97,7 @@ class LeadRulesTest extends VeenixCrmTestCase
         $this->assertStringContainsString('Saw Q Dental Clinic on Google, 1,829 reviews at 5.0★', Openers::make($busy));
         $multi = new VeenixLead(['clinic_name' => 'VIN Multi-Speciality Clinic', 'clinic_type' => 'multi_speciality', 'locality' => 'Miyapur', 'review_count' => 11]);
         $this->assertStringContainsString('We work with clinics around Miyapur.', Openers::make($multi));
-        $this->assertStringEndsWith('Worth a look?', Openers::make($multi));
+        $this->assertStringEndsWith("Worth a look?\nhttps://veenix.in", Openers::make($multi));
         $this->assertStringContainsString('clinic and hospital software', Openers::make($busy));
     }
 }
