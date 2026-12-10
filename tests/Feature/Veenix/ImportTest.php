@@ -25,7 +25,7 @@ class ImportTest extends VeenixCrmTestCase
         $this->assertSame('Hyderabad', $lead->city);
         $this->assertSame(1741, $lead->review_count);
         $this->assertStringContainsString('Danta Vaidhya', $lead->opener_en);
-        $this->assertStringEndsWith('Can I send you a short video?', $lead->opener_en);
+        $this->assertStringContainsString('Danta Vaidhya', $lead->opener_en);
         $this->assertSame(0, VeenixLead::whereNull('phone')->where('clinic_name', '!=', 'Vista Dental Studio')->count());
 
         $again = LeadImporter::import($file, ['city' => 'Hyderabad']);

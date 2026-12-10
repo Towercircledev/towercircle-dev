@@ -23,6 +23,21 @@ class OpenerUpgradeTest extends VeenixCrmTestCase
         $this->assertSame('Nikhil', Setting::get('veenix_crm.sender_name'));
     }
 
+    public function test_one_opener_upgrade_rewrites_only_uncontacted_leads(): void
+    {
+        $fresh = VeenixLead::create(['clinic_name' => 'Fresh', 'opener_en' => 'old', 'locality' => 'Miyapur']);
+        $worked = VeenixLead::create(['clinic_name' => 'Worked', 'opener_en' => 'old']);
+        $worked->activities()->create(['type' => 'whatsapp', 'body' => 'sent']);
+        Setting::put('veenix_crm', ['opener_en_dental' => 'old template', 'sender_name' => 'Nikhil']);
+
+        (require database_path('migrations/2026_12_10_000001_veenix_one_opener_for_all_clinics.php'))->up();
+
+        $this->assertStringContainsString('clinic and hospital software', $fresh->fresh()->opener_en);
+        $this->assertSame('old', $worked->fresh()->opener_en);
+        $this->assertSame(\App\Services\Veenix\Openers::ONE, Setting::get('veenix_crm.opener_en_dental'));
+        $this->assertSame('Nikhil', Setting::get('veenix_crm.sender_name'));
+    }
+
     public function test_only_one_whatsapp_button(): void
     {
         $this->actingAs($this->crmUser());

@@ -35,7 +35,7 @@ class ScreensTest extends VeenixCrmTestCase
 
         $lead = VeenixLead::first();
         $this->assertSame('+919876501234', $lead->phone);
-        $this->assertStringContainsString('Smile Care in Miyapur', $lead->opener_en);
+        $this->assertStringContainsString('We work with clinics around Miyapur.', $lead->opener_en);
     }
 
     public function test_call_back_on_the_form_needs_a_time(): void

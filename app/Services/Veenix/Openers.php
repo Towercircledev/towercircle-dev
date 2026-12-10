@@ -12,9 +12,12 @@ use App\Models\VeenixLead;
  */
 class Openers
 {
+    /** One message for every clinic and hospital (both keys kept so Settings can still split them later). */
+    public const ONE = "Hi Doctor, {sender} here from Veenix, Hyderabad.\n{hook}\nVeenix is clinic and hospital software that puts appointments, billing, pharmacy, lab and doctor commissions on one screen, so nothing gets missed at the counter or at month-end.\nHere's a 75-sec video 👇 Worth a look?";
+
     public const DEFAULTS = [
-        'en_dental' => "Hi Doctor, I'm {sender} from Veenix, a Hyderabad clinic software. {hook} Veenix handles dental charts, GST billing, appointments and doctor commissions in one place, and Veenix AI answers questions like 'who owes money?' instantly. Can I send you a short video?",
-        'en_general' => "Hi Doctor, I'm {sender} from Veenix, a Hyderabad clinic software. {hook} Veenix connects appointments, patient records, pharmacy, lab and GST billing for your clinic, with doctor commissions calculated automatically. Can I send you a short video?",
+        'en_dental' => self::ONE,
+        'en_general' => self::ONE,
     ];
 
     /** Old opener wording, replaced on upgrade (see the 2026_12_09_000004 migration). */
@@ -32,11 +35,12 @@ class Openers
         $kind = $lead->clinic_type === 'dental' ? 'dental' : 'general';
         $name = static::shortName($lead->clinic_name);
         $area = $lead->locality ?: $lead->city;
-        $busy = (int) $lead->review_count >= 400;
+        $reviews = (int) $lead->review_count;
+        $inArea = $area && ! str_contains(strtolower($name), strtolower($area)) ? " in {$area}" : '';
 
-        $hook = $busy
-            ? "I saw {$name} has ".number_format((int) $lead->review_count)." Google reviews at {$lead->rating}★, clearly a busy practice."
-            : "I came across {$name}".($area && ! str_contains(strtolower($name), strtolower($area)) ? " in {$area}" : '').' on Google.';
+        $hook = $reviews >= 50
+            ? "Saw {$name}{$inArea} on Google, ".number_format($reviews)." reviews at ".number_format((float) $lead->rating, 1)."★. Clearly a busy practice!"
+            : 'We work with clinics around '.($area ?: 'Hyderabad').'.';
 
         return strtr(static::template('en_'.$kind), [
             '{hook}' => $hook,

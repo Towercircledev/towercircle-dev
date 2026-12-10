@@ -93,7 +93,7 @@ class ClinicSweepTest extends VeenixCrmTestCase
         $this->assertSame(812, $smile->review_count);
         $this->assertSame('google_sweep', $smile->source);
         $this->assertSame($owner->id, $smile->owner_id);
-        $this->assertStringContainsString('Smile Dental Care has 812 Google reviews', $smile->opener_en);
+        $this->assertStringContainsString('Saw Smile Dental Care in Kukatpally on Google, 812 reviews', $smile->opener_en);
 
         $sai = VeenixLead::where('google_place_id', 'P3')->first();
         $this->assertSame('multi_speciality', $sai->clinic_type);
