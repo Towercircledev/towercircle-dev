@@ -44,6 +44,12 @@ class ListVeenixLeads extends ListRecords
         ];
     }
 
+    /** Open on "Not contacted": a lead disappears from it as soon as it is contacted, so the next one is always on top. */
+    public function getDefaultActiveTab(): string|int|null
+    {
+        return 'new';
+    }
+
     public function getTabs(): array
     {
         $tab = fn (array $s) => Tab::make()->modifyQueryUsing(fn (Builder $query) => $query->whereIn('stage', $s))
@@ -52,7 +58,8 @@ class ListVeenixLeads extends ListRecords
         return [
             'open' => $tab(VeenixLead::OPEN_STAGES)->label('Open'),
             'new' => $tab(['new'])->label('Not contacted'),
-            'talking' => $tab(['contacted', 'replied', 'call_back'])->label('Talking'),
+            'contacted' => $tab(['contacted'])->label('Contacted'),
+            'talking' => $tab(['replied', 'call_back'])->label('Talking'),
             'demo' => $tab(['demo_booked', 'demo_done'])->label('Demos'),
             'trial' => $tab(['trial'])->label('Trial'),
             'paid' => $tab(['paid'])->label('Paid'),

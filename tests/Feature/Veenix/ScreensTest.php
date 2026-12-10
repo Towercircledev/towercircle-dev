@@ -69,6 +69,9 @@ class ScreensTest extends VeenixCrmTestCase
         $c = VeenixLead::create(['clinic_name' => 'Blocked', 'do_not_contact' => true]);
 
         Livewire::test(ListVeenixLeads::class)->assertCanSeeTableRecords([$a])->assertCanNotSeeTableRecords([$b, $c]);
+        $d = VeenixLead::create(['clinic_name' => 'Sent One', 'stage' => 'contacted']);
+        Livewire::test(ListVeenixLeads::class)->assertCanNotSeeTableRecords([$d]);
+        Livewire::test(ListVeenixLeads::class)->set('activeTab', 'contacted')->assertCanSeeTableRecords([$d])->assertCanNotSeeTableRecords([$a]);
         Livewire::test(ListVeenixLeads::class)->set('activeTab', 'paid')->assertCanSeeTableRecords([$b]);
         Livewire::test(ListVeenixLeads::class)->callTableBulkAction('archive', [$a]);
         $this->assertNotNull($a->fresh()->archived_at);
