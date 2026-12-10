@@ -73,6 +73,7 @@ class VeenixLeadResource extends Resource
                     }),
                 TextInput::make('website')->maxLength(190),
                 TextInput::make('locality')->placeholder('KPHB 5th Phase'),
+                Toggle::make('no_whatsapp')->label('Not on WhatsApp')->helperText('Turn off if they join WhatsApp later.'),
                 TextInput::make('city')->placeholder('Hyderabad'),
                 TextInput::make('district'),
                 Select::make('state')->options(VeenixLead::STATES)->default('telangana')->required(),
@@ -178,6 +179,7 @@ class VeenixLeadResource extends Resource
                     ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->where('review_count', '>=', (int) $data['value']) : $query),
                 SelectFilter::make('rating')->label('Rating')->options(['4.0' => '4.0★ and above', '4.5' => '4.5★ and above', '4.8' => '4.8★ and above'])
                     ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->where('rating', '>=', (float) $data['value']) : $query),
+                TernaryFilter::make('no_whatsapp')->label('On WhatsApp')->trueLabel('Not on WhatsApp')->falseLabel('On WhatsApp'),
                 TernaryFilter::make('is_mobile')->label('Mobile number (WhatsApp)')->trueLabel('Mobile only')->falseLabel('Landline only'),
                 SelectFilter::make('contacted')->label('Last contacted')->options([
                     'never' => 'Never contacted',
@@ -204,6 +206,7 @@ class VeenixLeadResource extends Resource
             ->recordActions([
                 LeadActions::call()->iconButton(),
                 LeadActions::whatsapp()->iconButton(),
+                LeadActions::notOnWhatsapp()->iconButton(),
                 LeadActions::quickLog()->iconButton(),
                 ActionGroup::make([
                     EditAction::make()->label('Open'),

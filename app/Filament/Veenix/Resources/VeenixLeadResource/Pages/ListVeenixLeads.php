@@ -57,7 +57,10 @@ class ListVeenixLeads extends ListRecords
 
         return [
             'open' => $tab(VeenixLead::OPEN_STAGES)->label('Open'),
-            'new' => $tab(['new'])->label('Not contacted'),
+            'new' => Tab::make('Not contacted')->modifyQueryUsing(fn (Builder $query) => $query->where('stage', 'new')->where('no_whatsapp', false))
+                ->badge(VeenixLead::query()->active()->where('stage', 'new')->where('no_whatsapp', false)->count() ?: null),
+            'no_whatsapp' => Tab::make('Not on WhatsApp')->modifyQueryUsing(fn (Builder $query) => $query->where('stage', 'new')->where('no_whatsapp', true))
+                ->badge(VeenixLead::query()->active()->where('stage', 'new')->where('no_whatsapp', true)->count() ?: null),
             'contacted' => $tab(['contacted'])->label('Contacted'),
             'talking' => $tab(['replied', 'call_back'])->label('Talking'),
             'demo' => $tab(['demo_booked', 'demo_done'])->label('Demos'),

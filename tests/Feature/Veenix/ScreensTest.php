@@ -93,6 +93,17 @@ class ScreensTest extends VeenixCrmTestCase
         $list()->filterTable('locality', ['Miyapur'])->assertCanSeeTableRecords([$big])->assertCanNotSeeTableRecords([$small]);
     }
 
+    public function test_not_on_whatsapp_moves_lead_to_call_list(): void
+    {
+        $lead = VeenixLead::create(['clinic_name' => 'No WA', 'phone' => '9948333336']);
+        Livewire::test(ListVeenixLeads::class)->assertCanSeeTableRecords([$lead])->callTableAction('notOnWhatsapp', $lead);
+        $lead->refresh();
+        $this->assertTrue($lead->no_whatsapp);
+        $this->assertNull($lead->whatsappUrl());
+        Livewire::test(ListVeenixLeads::class)->assertCanNotSeeTableRecords([$lead]);
+        Livewire::test(ListVeenixLeads::class)->set('activeTab', 'no_whatsapp')->assertCanSeeTableRecords([$lead]);
+    }
+
     public function test_import_page_imports_the_tracker_csv(): void
     {
         $file = UploadedFile::fake()->createWithContent('veenix-tracker.csv', file_get_contents(base_path('tests/Fixtures/veenix-tracker.csv')));

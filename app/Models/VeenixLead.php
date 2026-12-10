@@ -71,11 +71,12 @@ class VeenixLead extends Model
     /** Same defaults as the table, so a new lead knows its stage before it is saved. */
     protected $attributes = [
         'stage' => 'new', 'priority' => 'medium', 'clinic_type' => 'dental', 'segment' => 'independent',
-        'state' => 'telangana', 'source' => 'other', 'do_not_contact' => false, 'possible_duplicate' => false, 'is_mobile' => false,
+        'state' => 'telangana', 'source' => 'other', 'do_not_contact' => false, 'possible_duplicate' => false, 'is_mobile' => false, 'no_whatsapp' => false,
     ];
 
     protected $casts = [
         'is_mobile' => 'boolean',
+        'no_whatsapp' => 'boolean',
         'do_not_contact' => 'boolean',
         'possible_duplicate' => 'boolean',
         'rating' => 'float',
@@ -175,7 +176,7 @@ class VeenixLead extends Model
 
     public function whatsappUrl(): ?string
     {
-        if (! $this->is_mobile) {
+        if (! $this->is_mobile || $this->no_whatsapp) {
             return null;
         }
         $text = $this->opener_en;

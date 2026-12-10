@@ -31,7 +31,25 @@ class LeadActions
             ->label('WhatsApp')
             ->icon('heroicon-o-chat-bubble-left-right')->color('success')
             ->url(fn (VeenixLead $record) => $record->whatsappUrl(), VeenixLead::whatsappOpenMode() !== 'app')
-            ->visible(fn (VeenixLead $record) => $record->is_mobile);
+            ->visible(fn (VeenixLead $record) => $record->is_mobile && ! $record->no_whatsapp);
+    }
+
+    /** WhatsApp said "isn't on WhatsApp": move the lead to the call list. */
+    public static function notOnWhatsapp(): Action
+    {
+        return Action::make('notOnWhatsapp')->label('Not on WhatsApp')
+            ->icon('heroicon-o-no-symbol')->color('danger')
+            ->tooltip('Number is not on WhatsApp: move to the call list')
+            ->requiresConfirmation()
+            ->modalHeading(fn (VeenixLead $record) => $record->clinic_name.': not on WhatsApp?')
+            ->modalDescription('It moves to the "Not on WhatsApp" tab so you can call instead.')
+            ->modalSubmitActionLabel('Yes, not on WhatsApp')
+            ->visible(fn (VeenixLead $record) => $record->is_mobile && ! $record->no_whatsapp)
+            ->action(function (VeenixLead $record) {
+                $record->update(['no_whatsapp' => true]);
+                $record->activities()->create(['type' => 'note', 'body' => 'Number is not on WhatsApp.', 'user_id' => auth()->id()]);
+                Notification::make()->title('Moved to "Not on WhatsApp"')->success()->send();
+            });
     }
 
     /** Log a call / WhatsApp / visit and set what happens next, in one step. */
