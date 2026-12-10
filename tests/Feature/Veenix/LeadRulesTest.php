@@ -20,6 +20,10 @@ class LeadRulesTest extends VeenixCrmTestCase
         $this->assertSame('+919000114232', $l->phone);
         $this->assertTrue($l->is_mobile);
         $this->assertFalse($this->lead(['phone' => '+91 40 2980 4422'])->is_mobile);
+        $this->assertStringStartsWith('whatsapp://send?phone=919000114232', (string) $l->fresh()->whatsappUrl());
+        \App\Models\Setting::put('veenix_crm', ['whatsapp_open' => 'web']);
+        $this->assertStringStartsWith('https://web.whatsapp.com/send?phone=919000114232', (string) $l->fresh()->whatsappUrl());
+        \App\Models\Setting::put('veenix_crm', ['whatsapp_open' => 'link']);
         $this->assertStringStartsWith('https://wa.me/919000114232', (string) $l->fresh()->whatsappUrl());
     }
 

@@ -5,6 +5,7 @@ namespace App\Filament\Veenix\Pages;
 use App\Models\Setting;
 use App\Services\Veenix\Openers;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
@@ -35,7 +36,7 @@ class CrmSettings extends Page implements HasForms
     public function mount(): void
     {
         $saved = (array) Setting::get('veenix_crm', []);
-        $defaults = ['sender_name' => 'Nikhil', 'not_now_days' => 60];
+        $defaults = ['sender_name' => 'Nikhil', 'not_now_days' => 60, 'whatsapp_open' => 'app'];
         foreach (Openers::DEFAULTS as $k => $v) {
             $defaults['opener_'.$k] = $v;
         }
@@ -49,6 +50,12 @@ class CrmSettings extends Page implements HasForms
         return $schema->statePath('data')->components([
             Section::make('Defaults')->columns(2)->schema([
                 TextInput::make('sender_name')->label('Your name in openers')->required()->maxLength(40),
+                Select::make('whatsapp_open')->label('WhatsApp button opens')->options([
+                    'app' => 'WhatsApp app directly (no extra page)',
+                    'web' => 'WhatsApp Web in the browser',
+                    'link' => 'wa.me page (asks app or web each time)',
+                ])->default('app')->required()
+                    ->helperText('Pick "app" if WhatsApp Desktop is installed on the computer (and on phones).'),
                 TextInput::make('not_now_days')->label('"Not now" comes back after (days)')->numeric()->minValue(7)->maxValue(365)->required(),
             ]),
             Section::make('WhatsApp openers')->description($help)->schema([

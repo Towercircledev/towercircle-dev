@@ -30,7 +30,7 @@ class LeadActions
         return Action::make('whatsapp_en')
             ->label('WhatsApp')
             ->icon('heroicon-o-chat-bubble-left-right')->color('success')
-            ->url(fn (VeenixLead $record) => $record->whatsappUrl(), true)
+            ->url(fn (VeenixLead $record) => $record->whatsappUrl(), VeenixLead::whatsappOpenMode() !== 'app')
             ->visible(fn (VeenixLead $record) => $record->is_mobile);
     }
 

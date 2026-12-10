@@ -180,7 +180,22 @@ class VeenixLead extends Model
         }
         $text = $this->opener_en;
 
-        return 'https://wa.me/'.ltrim($this->phone, '+').($text ? '?text='.rawurlencode($text) : '');
+        $phone = ltrim($this->phone, '+');
+        $q = $text ? '&text='.rawurlencode($text) : '';
+
+        return match (static::whatsappOpenMode()) {
+            'app' => 'whatsapp://send?phone='.$phone.$q,
+            'web' => 'https://web.whatsapp.com/send?phone='.$phone.$q,
+            default => 'https://wa.me/'.$phone.($text ? '?text='.rawurlencode($text) : ''),
+        };
+    }
+
+    /** How the WhatsApp button opens: app (WhatsApp app, no in-between page), web (WhatsApp Web), link (wa.me page). */
+    public static function whatsappOpenMode(): string
+    {
+        $mode = ((array) \App\Models\Setting::get('veenix_crm', []))['whatsapp_open'] ?? 'app';
+
+        return in_array($mode, ['app', 'web', 'link'], true) ? $mode : 'app';
     }
 
     public function telUrl(): ?string
