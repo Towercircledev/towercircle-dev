@@ -32,7 +32,7 @@ class OpenerUpgradeTest extends VeenixCrmTestCase
 
         (require database_path('migrations/2026_12_10_000001_veenix_one_opener_for_all_clinics.php'))->up();
 
-        $this->assertStringContainsString('clinic and hospital software', $fresh->fresh()->opener_en);
+        $this->assertStringContainsString('clinic & hospital management software', $fresh->fresh()->opener_en);
         $this->assertSame('old', $worked->fresh()->opener_en);
         $this->assertSame(\App\Services\Veenix\Openers::ONE, Setting::get('veenix_crm.opener_en_dental'));
         $this->assertSame('Nikhil', Setting::get('veenix_crm.sender_name'));
