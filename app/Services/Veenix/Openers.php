@@ -13,7 +13,7 @@ use App\Models\VeenixLead;
 class Openers
 {
     /** One message for every clinic and hospital (both keys kept so Settings can still split them later). */
-    public const ONE = "Hi Doctor, {sender} here from Veenix AI, Hyderabad.\n{hook}\nVeenix is clinic and hospital software that puts appointments, billing, pharmacy, lab and doctor commissions on one screen, so nothing gets missed at the counter or at month-end.\nHere's a video 👇 Worth a look?\n\nhttps://veenix.in";
+    public const ONE = "Hi Doctor, {sender} here from Veenix AI Clinic/hospital Management Software, Hyderabad.\n{hook}\nVeenix is clinic and hospital software that puts appointments, billing, pharmacy, lab and doctor commissions on one screen, so nothing gets missed at the counter or at month-end.\nHere's a video 👇 Worth a look?\nhttps://veenix.in";
 
     public const DEFAULTS = [
         'en_dental' => self::ONE,
