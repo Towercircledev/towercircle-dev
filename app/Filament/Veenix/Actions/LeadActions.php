@@ -34,6 +34,22 @@ class LeadActions
             ->visible(fn (VeenixLead $record) => $record->is_mobile && ! $record->no_whatsapp);
     }
 
+    /** One tap after sending the WhatsApp: logs it, marks the lead Contacted, follow-up in 2 days. */
+    public static function markSent(): Action
+    {
+        return Action::make('markSent')->label('Mark as contacted')
+            ->icon('heroicon-o-check-circle')->color('success')
+            ->tooltip('WhatsApp sent: mark as contacted (follow up in 2 days)')
+            ->visible(fn (VeenixLead $record) => $record->stage === 'new')
+            ->action(function (VeenixLead $record) {
+                static::applyLog($record, [
+                    'type' => 'whatsapp', 'body' => 'WhatsApp message and video sent.',
+                    'next' => 'follow_up', 'next_follow_up_at' => now()->addDays(2)->setTime(11, 0)->toDateTimeString(),
+                ]);
+                Notification::make()->title($record->clinic_name.': contacted')->success()->send();
+            });
+    }
+
     /** WhatsApp said "isn't on WhatsApp": move the lead to the call list. */
     public static function notOnWhatsapp(): Action
     {

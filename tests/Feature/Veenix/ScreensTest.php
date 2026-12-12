@@ -93,6 +93,17 @@ class ScreensTest extends VeenixCrmTestCase
         $list()->filterTable('locality', ['Miyapur'])->assertCanSeeTableRecords([$big])->assertCanNotSeeTableRecords([$small]);
     }
 
+    public function test_mark_contacted_in_one_tap(): void
+    {
+        $lead = VeenixLead::create(['clinic_name' => 'Sent', 'phone' => '9948333336']);
+        Livewire::test(ListVeenixLeads::class)->callTableAction('markSent', $lead)
+            ->assertCanNotSeeTableRecords([$lead]);
+        $lead->refresh();
+        $this->assertSame('contacted', $lead->stage);
+        $this->assertTrue($lead->next_follow_up_at->isSameDay(now()->addDays(2)));
+        $this->assertTrue($lead->activities()->where('type', 'whatsapp')->exists());
+    }
+
     public function test_not_on_whatsapp_moves_lead_to_call_list(): void
     {
         $lead = VeenixLead::create(['clinic_name' => 'No WA', 'phone' => '9948333336']);

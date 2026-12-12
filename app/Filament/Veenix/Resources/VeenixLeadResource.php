@@ -204,6 +204,7 @@ class VeenixLeadResource extends Resource
                 Filter::make('possible_duplicate')->label('Possible duplicates')->query(fn (Builder $query) => $query->where('possible_duplicate', true)),
             ])
             ->recordActions([
+                LeadActions::markSent()->iconButton(),
                 LeadActions::call()->iconButton(),
                 LeadActions::whatsapp()->iconButton(),
                 LeadActions::notOnWhatsapp()->iconButton(),
